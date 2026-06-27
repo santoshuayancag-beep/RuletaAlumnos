@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Ruleta de Asignación de Alumnos</title>
+
+  <!-- Librería para leer archivos Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+  <!-- Archivo JavaScript -->
+  <script src="app.js" defer></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #eef2f7;
+      color: #1f2937;
+      min-height: 100vh;
+      padding: 25px;
+    }
+
+    .contenedor {
+      width: 100%;
+      max-width: 1200px;
+      margin: auto;
+      background: white;
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 5px;
+      color: #111827;
+    }
+
+    .subtitulo {
+      text-align: center;
+      color: #555;
+      margin-bottom: 25px;
+    }
+
+    .zona-principal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+      align-items: start;
+    }
+
+    .card {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 8px;
+      color: #374151;
+    }
+
+    input[type="file"],
+    select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: white;
+      font-size: 15px;
+      margin-bottom: 15px;
+    }
+
+    button {
+      border: none;
+      padding: 13px 20px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      transform: scale(1.03);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-girar {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-reiniciar {
+      background: #dc2626;
+      color: white;
+    }
+
+    .btn-limpiar {
+      background: #374151;
+      color: white;
+    }
+
+    .info {
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: bold;
+      margin-bottom: 15px;
+      line-height: 1.5;
+    }
+
+    .mensaje {
+      background: #fff7ed;
+      color: #9a3412;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 15px;
+      line-height: 1.5;
+    }
+
+    .tabla-contenedor {
+      max-height: 370px;
+      overflow: auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      background: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th {
+      background: #1f2937;
+      color: white;
+      padding: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    td {
+      padding: 9px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    tr:nth-child(even) {
+      background: #f9fafb;
+    }
+
+    .estado-pendiente {
+      color: #047857;
+      font-weight: bold;
+    }
+
+    .estado-salio {
+      color: #dc2626;
+      font-weight: bold;
+    }
+
+    .ruleta-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .flecha {
+      width: 0;
+      height: 0;
+      border-left: 23px solid transparent;
+      border-right: 23px solid transparent;
+      border-top: 42px solid #dc2626;
+      margin-bottom: -10px;
+      z-index: 5;
+    }
+
+    canvas {
+      background: white;
+      border-radius: 50%;
+      border: 8px solid #1f2937;
+      max-width: 100%;
+    }
+
+    .botones-ruleta {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .opcion-voz {
+      margin-top: 14px;
+      font-size: 15px;
+      color: #374151;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: normal;
+    }
+
+    .opcion-voz input {
+      width: 18px;
+      height: 18px;
+    }
+
+    .resultado {
+      width: 100%;
+      margin-top: 20px;
+      padding: 18px;
+      background: #ecfdf5;
+      color: #047857;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.4;
+    }
+
+    .detalle-resultado {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      background: #f3f4f6;
+      color: #374151;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 15px;
+      min-height: 40px;
+    }
+
+    @media (max-width: 900px) {
+      .zona-principal {
+        grid-template-columns: 1fr;
+      }
+
+      body {
+        padding: 12px;
+      }
+
+      .contenedor {
+        padding: 18px;
+      }
+
+      canvas {
+        width: 320px;
+        height: 320px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="contenedor">
+    <h1>Ruleta de Asignación de Alumnos</h1>
+
+    <p class="subtitulo">
+      Selecciona tu Excel, elige el curso y gira la ruleta.
+    </p>
+
+    <div class="zona-principal">
+
+      <div class="card">
+        <label for="inputExcel">Seleccionar archivo Excel</label>
+        <input type="file" id="inputExcel" accept=".xlsx,.xls">
+
+        <div class="mensaje">
+          El Excel se carga desde tu computadora.
+          El archivo debe tener columnas como:
+          <strong>Curso</strong>, <strong>Código</strong> y <strong>Nombres completos</strong>.
+        </div>
+
+        <label for="selectCurso">Seleccionar curso</label>
+        <select id="selectCurso" disabled>
+          <option value="">Primero selecciona el Excel</option>
+        </select>
+
+        <div class="info" id="infoCurso">
+          Cursos encontrados: 0 <br>
+          Alumnos cargados: 0 <br>
+          Pendientes: 0
+        </div>
+
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Alumno</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tablaAlumnos">
+              <tr>
+                <td colspan="3">Todavía no se ha cargado ningún curso.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card ruleta-area">
+        <div class="flecha"></div>
+
+        <canvas id="canvasRuleta" width="430" height="430"></canvas>
+
+        <div class="botones-ruleta">
+          <button class="btn-girar" id="btnGirar" disabled>
+            Girar ruleta
+          </button>
+
+          <button class="btn-reiniciar" id="btnReiniciar">
+            Reiniciar curso
+          </button>
+
+          <button class="btn-limpiar" id="btnLimpiar">
+            Limpiar todo
+          </button>
+        </div>
+
+        <label class="opcion-voz">
+          <input type="checkbox" id="chkVoz" checked>
+          Leer en voz alta el nombre del alumno elegido
+        </label>
+
+        <div class="resultado" id="resultado">
+          Resultado: todavía no se ha sorteado
+        </div>
+
+        <div class="detalle-resultado" id="detalleResultado">
+          Selecciona un Excel para iniciar.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>
